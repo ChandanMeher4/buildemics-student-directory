@@ -29,40 +29,51 @@ export default function Signup() {
   }
 
   return (
-    <div>
-      <h1>Sign up</h1>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>
-            Email
+    <div className="container-narrow" style={{ margin: '1rem auto' }}>
+      <div className="card">
+        <h1>Sign up</h1>
+        <p className="helper-text">Create an account to build your student card.</p>
+        <form onSubmit={handleSubmit}>
+          <div className="field">
+            <label className="field-label" htmlFor="signup-email">
+              Email
+            </label>
             <input
+              id="signup-email"
+              className="input"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-          </label>
-        </div>
-        <div>
-          <label>
-            Password
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="signup-password">
+              Password
+            </label>
             <input
+              id="signup-password"
+              className="input"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={8}
               required
             />
-          </label>
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Creating account...' : 'Create account'}
-        </button>
-      </form>
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
-      </p>
+          </div>
+          {error && (
+            <div className="alert alert-error" role="alert">
+              {error}
+            </div>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? 'Creating account...' : 'Create account'}
+          </button>
+        </form>
+        <p className="helper-text" style={{ marginTop: '1rem', marginBottom: 0 }}>
+          Already have an account? <Link to="/login">Log in</Link>
+        </p>
+      </div>
     </div>
   );
 }

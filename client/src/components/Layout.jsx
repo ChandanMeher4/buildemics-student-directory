@@ -6,28 +6,32 @@ export default function Layout({ children }) {
 
   return (
     <div>
-      <header>
-        <nav>
-          <Link to="/">Home</Link>
-          {' | '}
-          {user ? (
-            <>
-              <Link to="/dashboard">Dashboard</Link>
-              {' | '}
-              <button type="button" onClick={logout}>
-                Log out
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login">Log in</Link>
-              {' | '}
-              <Link to="/signup">Sign up</Link>
-            </>
-          )}
-        </nav>
+      <header className="navbar">
+        <div className="container navbar-inner">
+          <Link to="/" className="brand">
+            Buildemics Directory
+          </Link>
+          <nav className="nav-links">
+            <Link to="/">Home</Link>
+            {user ? (
+              <>
+                <Link to="/dashboard">Dashboard</Link>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login">Log in</Link>
+                <Link to="/signup" className="btn btn-primary btn-sm">
+                  Sign up
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
       </header>
-      <main>{children}</main>
+      <main className="container">{children}</main>
     </div>
   );
 }
