@@ -6,9 +6,11 @@ A directory for Buildemics students to share what they've researched and built. 
 
 ## Screenshots
 
-- Directory (`/`): `docs/screenshots/directory.png` *(to be added)*
-- Student profile (`/students/:slug`): `docs/screenshots/profile.png` *(to be added)*
-- Dashboard & AI draft (`/dashboard`): `docs/screenshots/dashboard.png` *(to be added)*
+![Buildemics Student Directory home page](docs/screenshots/directory.png)
+
+![Student profile page](docs/screenshots/profile.png)
+
+![Dashboard and AI draft editor](docs/screenshots/dashboard.png)
 
 ## Tech Stack
 
@@ -78,7 +80,11 @@ When `NODE_ENV=production`, `server/routes/seo.js` reads `client/dist/index.html
    ```bash
    npx prisma db push
    ```
-4. Start the API server and Vite client in two terminals:
+4. Seed the database (loads 10 fictional students and generates embeddings; set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` to also create an admin):
+   ```bash
+   npm run seed
+   ```
+5. Start the API server and Vite client in two terminals:
    ```bash
    npm run dev:server
    npm run dev:client
@@ -113,8 +119,10 @@ When `NODE_ENV=production`, `server/routes/seo.js` reads `client/dist/index.html
 2. Create a Render Web Service from this repo:
    - **Build Command:** `npm install && npm run build`
    - **Start Command:** `npm start` (`prisma db push --skip-generate && node server/index.js`)
-3. Add `NODE_ENV=production`, `SITE_URL=https://buildemics-student-directory.onrender.com`, `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, and `GEMINI_EMBEDDING_MODEL` in Render's env vars.
-4. Run `npm run seed` in the Render shell with `ADMIN_EMAIL` and a 12+ character `ADMIN_PASSWORD` if you want initial demo profiles and an admin user.
+3. Add `NODE_VERSION=22`, `NODE_ENV=production`, `SITE_URL=https://buildemics-student-directory.onrender.com`, `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, and `GEMINI_EMBEDDING_MODEL` in Render's env vars.
+4. Render's free plan has no shell, so seed the production database from your own machine: set `DATABASE_URL` (the production string), `NODE_ENV=production`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` (12+ chars) as environment variables in your terminal, then run `npm run seed`.
+
+Note: Render's free tier sleeps after about 15 minutes idle, so the first request can take 30-60 seconds.
 
 ## Project Structure
 
