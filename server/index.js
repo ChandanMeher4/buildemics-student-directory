@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import prisma from './lib/prisma.js';
 import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
 import extractRoutes from './routes/extract.js';
@@ -16,9 +17,13 @@ const app = express();
 const port = Number(process.env.PORT) || 3001;
 const isProd = process.env.NODE_ENV === 'production';
 
-if (!process.env.JWT_SECRET) {
-  console.error('Missing JWT_SECRET environment variable');
-  process.exit(1);
+const isHttpsSite = (process.env.SITE_URL || '').startsWith('https://');
+
+for (const key of ['JWT_SECRET', 'DATABASE_URL']) {
+  if (!process.env[key]) {
+    console.error(`Missing ${key} environment variable`);
+    process.exit(1);
+  }
 }
 
 app.set('trust proxy', 1);
@@ -29,6 +34,10 @@ app.use(
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         'font-src': ["'self'", 'https://fonts.gstatic.com'],
+        'img-src': ["'self'", 'data:'],
+        'script-src': ["'self'"],
+        'connect-src': ["'self'"],
+        'upgrade-insecure-requests': isHttpsSite ? [] : null,
       },
     },
   })
@@ -36,8 +45,14 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
+app.get('/api/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('Health check DB error:', err?.message || err);
+    return res.status(503).json({ ok: false, error: 'Database unavailable' });
+  }
 });
 
 app.use('/api/auth', authRoutes);
@@ -70,6 +85,6 @@ app.use((err, _req, res, _next) => {
   return res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
+app.listen(port, '0.0.0.0', () => {
+  console.log(`Server listening on http://0.0.0.0:${port}`);
 });
