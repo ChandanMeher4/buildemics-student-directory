@@ -359,6 +359,38 @@ p {
   border: 1px solid #abefc6;
 }
 
+.alert-warning {
+  background: #fffaeb;
+  color: #b54708;
+  border: 1px solid #fedf89;
+}
+
+.draft-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--lilac);
+  border-left: 4px solid var(--spark);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.field-missing .input,
+.field-missing .textarea {
+  border-color: var(--lilac);
+  background: #fdfcff;
+}
+
+.empty-hint {
+  font-size: 0.8rem;
+  color: var(--deep);
+  font-weight: 500;
+}
+
 /* Chips */
 .chip-input-row {
   display: flex;

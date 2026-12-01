@@ -7,7 +7,7 @@ import { generateUniqueSlug } from '../lib/slug.js';
 const router = Router();
 router.use(requireAuth);
 
-function isHttpUrl(value) {
+export function isHttpUrl(value) {
   try {
     const parsed = new URL(value);
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
@@ -39,7 +39,7 @@ const linkSchema = z.object({
   url: requiredHttpUrl,
 });
 
-const profileUpdateSchema = z.object({
+export const profileUpdateSchema = z.object({
   name: z.string().trim().max(100, 'Name max 100 characters'),
   school: z.string().trim().max(150, 'School max 150 characters'),
   grade: z.string().trim().max(30, 'Grade max 30 characters'),

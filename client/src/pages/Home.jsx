@@ -6,7 +6,7 @@ export default function Home() {
 
   return (
     <div className="card">
-      <h1>Buildemics Directory</h1>
+      <h1>Quillary</h1>
       <p className="helper-text">
         A student builder and researcher directory. Public directory view is coming next.
       </p>

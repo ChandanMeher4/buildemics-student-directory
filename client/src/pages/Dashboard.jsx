@@ -1,12 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import ToggleSwitch from '../components/ToggleSwitch.jsx';
 import ProfileForm, { emptyProfileForm } from '../components/ProfileForm.jsx';
 
+const MAX_PDF_BYTES = 5 * 1024 * 1024;
+
+function hasProfileContent(form) {
+  return Boolean(
+    form.name.trim() ||
+      form.school.trim() ||
+      form.grade.trim() ||
+      form.headline.trim() ||
+      form.bio.trim() ||
+      form.skills.length > 0 ||
+      form.subjects.length > 0 ||
+      form.projects.length > 0 ||
+      form.links.length > 0
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
+  const fileInputRef = useRef(null);
+
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState(() => emptyProfileForm());
   const [loading, setLoading] = useState(true);
@@ -16,6 +34,14 @@ export default function Dashboard() {
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // AI extraction state
+  const [resumeFile, setResumeFile] = useState(null);
+  const [projectsText, setProjectsText] = useState('');
+  const [extracting, setExtracting] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiWarning, setAiWarning] = useState('');
+  const [draftBackup, setDraftBackup] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +83,77 @@ export default function Dashboard() {
     }
   }
 
+  function handleFileChange(e) {
+    setAiError('');
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setResumeFile(null);
+      return;
+    }
+    if (file.size > MAX_PDF_BYTES) {
+      setAiError('Resume PDF must be 5 MB or smaller.');
+      e.target.value = '';
+      setResumeFile(null);
+      return;
+    }
+    setResumeFile(file);
+  }
+
+  async function handleExtract(e) {
+    e.preventDefault();
+    setAiError('');
+    setAiWarning('');
+
+    if (!resumeFile && !projectsText.trim()) {
+      setAiError('Please upload a PDF resume or paste your projects.');
+      return;
+    }
+
+    if (hasProfileContent(form)) {
+      const confirmed = window.confirm(
+        'Your profile already has content. Replace the current form fields with an AI-generated draft? Nothing will be saved until you click Save.'
+      );
+      if (!confirmed) return;
+    }
+
+    setExtracting(true);
+    try {
+      const body = new FormData();
+      if (resumeFile) body.append('resume', resumeFile);
+      if (projectsText.trim()) body.append('projectsText', projectsText.trim());
+
+      const data = await apiFetch('/api/profile/extract', {
+        method: 'POST',
+        body,
+      });
+
+      setDraftBackup((prev) => prev ?? form);
+      setForm((prev) => ({
+        ...emptyProfileForm(data.draft),
+        contactEmail: prev.contactEmail,
+        hideSchool: prev.hideSchool,
+        hideEmail: prev.hideEmail,
+      }));
+      if (data.warning) {
+        setAiWarning(data.warning);
+      }
+      setSuccess('');
+      setError('');
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  function handleDiscardDraft() {
+    if (!draftBackup) return;
+    setForm(draftBackup);
+    setDraftBackup(null);
+    setAiWarning('');
+    setAiError('');
+  }
+
   async function handleSave(e) {
     e.preventDefault();
     setError('');
@@ -69,6 +166,8 @@ export default function Dashboard() {
       });
       setProfile(data.profile);
       setForm(emptyProfileForm(data.profile));
+      setDraftBackup(null);
+      setAiWarning('');
       setSuccess('Profile saved.');
     } catch (err) {
       setError(err.message);
@@ -123,7 +222,11 @@ export default function Dashboard() {
           onChange={handleConsentChange}
           disabled={consentSaving}
         />
-        {consentSaving && <p className="helper-text" style={{ marginTop: '0.5rem', marginBottom: 0 }}>Saving...</p>}
+        {consentSaving && (
+          <p className="helper-text" style={{ marginTop: '0.5rem', marginBottom: 0 }}>
+            Saving...
+          </p>
+        )}
         {consentMessage && (
           <div className="alert alert-success" style={{ marginTop: '0.75rem', marginBottom: 0 }}>
             {consentMessage}
@@ -141,9 +244,7 @@ export default function Dashboard() {
             </span>
           </div>
           {isPublic && profile?.slug && (
-            <Link to={`/students/${profile.slug}`}>
-              /students/{profile.slug}
-            </Link>
+            <Link to={`/students/${profile.slug}`}>/students/{profile.slug}</Link>
           )}
         </div>
         {!profile?.consent && profile?.published && (
@@ -153,11 +254,99 @@ export default function Dashboard() {
         )}
       </section>
 
+      {/* AI resume extraction card */}
+      <section className="card">
+        <h2>Build my profile with AI</h2>
+        <p className="helper-text">
+          Upload your resume PDF or describe your projects to draft your profile. Nothing is saved or published automatically.
+        </p>
+        <form onSubmit={handleExtract}>
+          <div className="field">
+            <label className="field-label" htmlFor="ai-resume-pdf">
+              Resume PDF (max 5 MB)
+            </label>
+            <div className="action-bar">
+              <input
+                ref={fileInputRef}
+                id="ai-resume-pdf"
+                className="input"
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={handleFileChange}
+                disabled={extracting}
+              />
+              {resumeFile && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setResumeFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  disabled={extracting}
+                >
+                  Clear file
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="ai-projects-text">
+              Or paste/describe your projects (links welcome)
+            </label>
+            <textarea
+              id="ai-projects-text"
+              className="textarea"
+              maxLength={6000}
+              placeholder="Describe projects, research, tools, and include any http(s) links..."
+              value={projectsText}
+              onChange={(e) => setProjectsText(e.target.value)}
+              disabled={extracting}
+            />
+          </div>
+
+          {aiError && (
+            <div className="alert alert-error" role="alert">
+              {aiError}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={extracting || saving || (!resumeFile && !projectsText.trim())}
+          >
+            {extracting ? 'Reading your resume...' : 'Generate profile'}
+          </button>
+        </form>
+      </section>
+
       {/* 3, 4, 5. Edit form, privacy controls, and Save / Publish actions */}
       <form onSubmit={handleSave} className="stack">
         <section className="card">
           <h2>Profile Details</h2>
-          <ProfileForm value={form} onChange={setForm} disabled={saving} />
+          {draftBackup && (
+            <div className="draft-banner" role="status">
+              <span>
+                AI drafted this from your upload. Review and edit everything, then click Save. AI can make mistakes.
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleDiscardDraft}>
+                Discard draft
+              </button>
+            </div>
+          )}
+          {aiWarning && (
+            <div className="alert alert-warning" role="alert">
+              {aiWarning}
+            </div>
+          )}
+          <ProfileForm
+            value={form}
+            onChange={setForm}
+            disabled={saving || extracting}
+            highlightEmpty={Boolean(draftBackup)}
+          />
         </section>
 
         <section className="card stack">
@@ -189,14 +378,14 @@ export default function Dashboard() {
 
         <section className="card">
           <div className="action-bar">
-            <button type="submit" className="btn btn-primary" disabled={saving || publishing}>
+            <button type="submit" className="btn btn-primary" disabled={saving || publishing || extracting}>
               {saving ? 'Saving...' : 'Save profile'}
             </button>
             <button
               type="button"
               className="btn btn-secondary"
               onClick={handleTogglePublish}
-              disabled={!profile?.consent || saving || publishing}
+              disabled={!profile?.consent || saving || publishing || extracting}
             >
               {publishing
                 ? 'Updating...'

@@ -9,7 +9,7 @@ export default function Layout({ children }) {
       <header className="navbar">
         <div className="container navbar-inner">
           <Link to="/" className="brand">
-            Buildemics Directory
+            Quillary
           </Link>
           <nav className="nav-links">
             <Link to="/">Home</Link>

@@ -17,7 +17,12 @@ export function emptyProfileForm(profile = {}) {
   };
 }
 
-function ChipEditor({ label, items, onChange, maxItems, maxLength, placeholder, disabled }) {
+function EmptyHint({ show }) {
+  if (!show) return null;
+  return <span className="empty-hint">Not found in your resume, add it?</span>;
+}
+
+function ChipEditor({ label, items, onChange, maxItems, maxLength, placeholder, disabled, showEmptyHint }) {
   const [draft, setDraft] = useState('');
 
   function addItem() {
@@ -42,7 +47,7 @@ function ChipEditor({ label, items, onChange, maxItems, maxLength, placeholder, 
   }
 
   return (
-    <div className="field">
+    <div className={`field${showEmptyHint ? ' field-missing' : ''}`}>
       <label className="field-label">
         {label} ({items.length}/{maxItems})
       </label>
@@ -66,6 +71,7 @@ function ChipEditor({ label, items, onChange, maxItems, maxLength, placeholder, 
           Add
         </button>
       </div>
+      <EmptyHint show={showEmptyHint} />
       {items.length > 0 && (
         <div className="chip-list">
           {items.map((item, idx) => (
@@ -88,7 +94,7 @@ function ChipEditor({ label, items, onChange, maxItems, maxLength, placeholder, 
   );
 }
 
-export default function ProfileForm({ value, onChange, disabled = false }) {
+export default function ProfileForm({ value, onChange, disabled = false, highlightEmpty = false }) {
   function setField(key, next) {
     onChange({ ...value, [key]: next });
   }
@@ -127,10 +133,12 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
     );
   }
 
+  const isMissing = (val) => highlightEmpty && !String(val || '').trim();
+
   return (
     <div className="stack">
       <div className="grid-2">
-        <div className="field">
+        <div className={`field${isMissing(value.name) ? ' field-missing' : ''}`}>
           <label className="field-label" htmlFor="pf-name">
             Name
           </label>
@@ -143,8 +151,9 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
             onChange={(e) => setField('name', e.target.value)}
             disabled={disabled}
           />
+          <EmptyHint show={isMissing(value.name)} />
         </div>
-        <div className="field">
+        <div className={`field${isMissing(value.grade) ? ' field-missing' : ''}`}>
           <label className="field-label" htmlFor="pf-grade">
             Grade
           </label>
@@ -153,16 +162,17 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
             className="input"
             type="text"
             maxLength={30}
-            placeholder="e.g. 11th, Undergraduate"
+            placeholder="e.g. Grade 11, Undergraduate"
             value={value.grade}
             onChange={(e) => setField('grade', e.target.value)}
             disabled={disabled}
           />
+          <EmptyHint show={isMissing(value.grade)} />
         </div>
       </div>
 
       <div className="grid-2">
-        <div className="field">
+        <div className={`field${isMissing(value.school) ? ' field-missing' : ''}`}>
           <label className="field-label" htmlFor="pf-school">
             School
           </label>
@@ -175,6 +185,7 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
             onChange={(e) => setField('school', e.target.value)}
             disabled={disabled}
           />
+          <EmptyHint show={isMissing(value.school)} />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="pf-email">
@@ -191,7 +202,7 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
         </div>
       </div>
 
-      <div className="field">
+      <div className={`field${isMissing(value.headline) ? ' field-missing' : ''}`}>
         <label className="field-label" htmlFor="pf-headline">
           Headline
         </label>
@@ -205,9 +216,10 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
           onChange={(e) => setField('headline', e.target.value)}
           disabled={disabled}
         />
+        <EmptyHint show={isMissing(value.headline)} />
       </div>
 
-      <div className="field">
+      <div className={`field${isMissing(value.bio) ? ' field-missing' : ''}`}>
         <label className="field-label" htmlFor="pf-bio">
           Bio ({value.bio.length}/1500)
         </label>
@@ -219,6 +231,7 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
           onChange={(e) => setField('bio', e.target.value)}
           disabled={disabled}
         />
+        <EmptyHint show={isMissing(value.bio)} />
       </div>
 
       <ChipEditor
@@ -229,6 +242,7 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
         maxLength={40}
         placeholder="Add a skill and press Enter"
         disabled={disabled}
+        showEmptyHint={highlightEmpty && value.skills.length === 0}
       />
 
       <ChipEditor
@@ -239,6 +253,7 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
         maxLength={40}
         placeholder="Add a subject and press Enter"
         disabled={disabled}
+        showEmptyHint={highlightEmpty && value.subjects.length === 0}
       />
 
       <div className="field">
@@ -304,6 +319,7 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
             + Add project
           </button>
         </div>
+        <EmptyHint show={highlightEmpty && value.projects.length === 0} />
       </div>
 
       <div className="field">
@@ -360,6 +376,7 @@ export default function ProfileForm({ value, onChange, disabled = false }) {
             + Add link
           </button>
         </div>
+        <EmptyHint show={highlightEmpty && value.links.length === 0} />
       </div>
     </div>
   );
