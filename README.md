@@ -54,6 +54,12 @@ In production (`NODE_ENV=production`), `server/routes/seo.js` reads `client/dist
 - **Crawler Endpoints:** `/robots.txt` (explicit `Allow: /` rules for major AI and search bots, disallows private paths), `/sitemap.xml`, `/llms.txt`, `/llms-full.txt` (1 MB cap), and `/students/:slug.md`.
 - **Private Pages:** `/dashboard`, `/admin`, `/login`, and `/signup` return `X-Robots-Tag: noindex, nofollow`.
 
+## How Search Works (Keyword & Semantic)
+
+- **Smart search (`mode=semantic`, on by default in the UI):** Embeds the query (`q`, max 200 chars) using `gemini-embedding-001` (`RETRIEVAL_QUERY`, 768 dimensions) with a 200-entry, 10-minute in-memory LRU cache and a separate 20 req/min/IP rate limit. Scores public profiles by cosine similarity, applies exact `skill`/`subject`/`grade` filters, drops matches below the relevance cutoff, and ranks by score with a `+0.02` boost for `Buildemics Researcher` profiles.
+- **Profile embeddings:** `PUT /api/profile` and `POST /api/profile/publish` trigger `refreshProfileEmbedding` asynchronously after the HTTP response. It embeds `name`, `headline`, `bio`, `skills`, `subjects`, `projects`, `grade`, and `school` (only if `hideSchool=false`), never emails, skips re-embedding when the SHA-1 `embeddingHash` is unchanged, and stores normalized vectors in `Float[]`.
+- **Automatic fallback:** If embeddings are missing or the query embedding request fails, `GET /api/students` falls back to multi-word keyword matching (`fallback: true`).
+
 ## Local Setup
 
 1. Install dependencies:
@@ -84,6 +90,7 @@ In production (`NODE_ENV=production`), `server/routes/seo.js` reads `client/dist
 | `GEMINI_API_KEY` | For AI | — | Google Gemini API key for `@google/genai` |
 | `GEMINI_MODEL` | No | `gemini-2.5-flash` | Primary Gemini model name |
 | `GEMINI_FALLBACK_MODEL` | No | — | Optional fallback model on 404/429/5xx |
+| `GEMINI_EMBEDDING_MODEL` | No | `gemini-embedding-001` | Embedding model for semantic search |
 | `PORT` | No | `3001` | Express HTTP port |
 | `NODE_ENV` | No | `development` | Set to `production` to enable SSR and `secure` cookies |
 | `SITE_URL` | Prod | `http://localhost:3001` | Canonical public base URL (no trailing slash) |
@@ -97,6 +104,11 @@ In production (`NODE_ENV=production`), `server/routes/seo.js` reads `client/dist
   npm run seed
   ```
   Idempotently upserts 10 fictional student profiles (`seed-01@seed.buildemics.invalid` through `seed-10@seed.buildemics.invalid`) with unusable random password hashes, plus the admin account if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. Never modifies real users.
+- **Backfill missing/stale embeddings:**
+  ```bash
+  npm run embed
+  ```
+  Sequentially embeds any profiles with missing or stale `embeddingHash` values (also runs automatically at the end of `npm run seed`).
 - **Clear seed students only:**
   ```bash
   npm run seed:clear
@@ -125,11 +137,13 @@ In production (`NODE_ENV=production`), `server/routes/seo.js` reads `client/dist
 │   └── index.html
 ├── prisma/
 │   ├── schema.prisma        # User and Profile models
+│   ├── embed.js             # Sequential embedding backfill script
+│   ├── score-check.js       # Semantic score diagnostics for seed queries
 │   ├── seed.js              # Admin + 10 fictional student seeds
 │   └── seed-clear.js        # Removes @seed.buildemics.invalid accounts
 ├── server/
 │   ├── assets/fonts/        # Bundled Inter .ttf files (SIL OFL)
-│   ├── lib/                 # auth, extract, og, prisma, profile, render, slug
+│   ├── lib/                 # auth, embeddings, extract, og, prisma, profile, render, slug
 │   ├── middleware/          # requireAuth, requireAdmin
 │   ├── routes/              # auth, profile, extract, students, admin, og, seo
 │   └── index.js             # Express entry point
@@ -139,8 +153,8 @@ In production (`NODE_ENV=production`), `server/routes/seo.js` reads `client/dist
 
 ## What I'd Build Next
 
+- Migrate in-memory cosine similarity over `Float[]` to PostgreSQL `pgvector` HNSW indexes once the directory grows past a few thousand profiles (trading zero-extension simplicity now for sub-linear ANN lookup at scale).
 - Email verification and password-reset flows via a transactional mailer.
 - Endorsement or mentor-verification notes attached to Buildemics Researcher profiles.
 - Automated Playwright end-to-end tests covering consent withdrawal, AI draft review, and responsive layouts.
 - Custom Open Graph badge variants and dark-mode token support.
-- Cohort/year filters and saved collections for mentors browsing student builders.

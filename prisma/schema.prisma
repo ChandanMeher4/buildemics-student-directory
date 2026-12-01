@@ -34,10 +34,12 @@ model Profile {
   projects     Json     @default("[]")
   links        Json     @default("[]")
   contactEmail String   @default("")
-  hideSchool   Boolean  @default(false)
-  hideEmail    Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  hideSchool    Boolean  @default(false)
+  hideEmail     Boolean  @default(true)
+  embedding     Float[]  @default([])
+  embeddingHash String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@index([consent, published])
 }

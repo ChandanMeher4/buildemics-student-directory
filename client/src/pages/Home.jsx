@@ -3,8 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
+import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
 const PAGE_SIZE = 12;
+const EXAMPLE_QUERIES = [
+  'climate research',
+  'students who built robots',
+  'AI for healthcare',
+];
 
 function setMetaDescription(content) {
   let meta = document.querySelector('meta[name="description"]');
@@ -21,6 +27,7 @@ export default function Home() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlQ = searchParams.get('q') || '';
+  const mode = searchParams.get('mode') === 'keyword' ? 'keyword' : 'semantic';
   const skill = searchParams.get('skill') || '';
   const subject = searchParams.get('subject') || '';
   const grade = searchParams.get('grade') || '';
@@ -29,6 +36,7 @@ export default function Home() {
   const [qInput, setQInput] = useState(urlQ);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
+  const [usedFallback, setUsedFallback] = useState(false);
   const [facets, setFacets] = useState({ skills: [], subjects: [], grades: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -54,7 +62,7 @@ export default function Home() {
       }
       next.delete('page');
       setSearchParams(next, { replace: true });
-    }, 300);
+    }, 400);
     return () => clearTimeout(timer);
   }, [qInput, urlQ, searchParams, setSearchParams]);
 
@@ -77,6 +85,7 @@ export default function Home() {
 
     const params = new URLSearchParams();
     if (urlQ) params.set('q', urlQ);
+    params.set('mode', mode);
     if (skill) params.set('skill', skill);
     if (subject) params.set('subject', subject);
     if (grade) params.set('grade', grade);
@@ -88,6 +97,7 @@ export default function Home() {
         if (!active) return;
         setItems(data.items || []);
         setTotal(data.total || 0);
+        setUsedFallback(Boolean(data.fallback));
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -99,7 +109,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [urlQ, skill, subject, grade, page]);
+  }, [urlQ, mode, skill, subject, grade, page]);
 
   function updateFilter(key, value) {
     const next = new URLSearchParams(searchParams);
@@ -112,9 +122,32 @@ export default function Home() {
     setSearchParams(next);
   }
 
+  function handleSmartSearchToggle(checked) {
+    const next = new URLSearchParams(searchParams);
+    if (checked) {
+      next.delete('mode');
+    } else {
+      next.set('mode', 'keyword');
+    }
+    next.delete('page');
+    setSearchParams(next);
+  }
+
+  function applyExampleQuery(example) {
+    setQInput(example);
+    const next = new URLSearchParams(searchParams);
+    next.set('q', example);
+    next.delete('page');
+    setSearchParams(next);
+  }
+
   function clearFilters() {
     setQInput('');
-    setSearchParams(new URLSearchParams());
+    const next = new URLSearchParams();
+    if (mode === 'keyword') {
+      next.set('mode', 'keyword');
+    }
+    setSearchParams(next);
   }
 
   function goToPage(nextPage) {
@@ -174,15 +207,45 @@ export default function Home() {
       </section>
 
       <section aria-label="Search and filter students">
-        <div className="filters-bar">
-          <input
-            type="search"
-            className="input"
-            aria-label="Search students"
-            placeholder="Search names, projects, skills, subjects..."
-            value={qInput}
-            onChange={(e) => setQInput(e.target.value)}
-          />
+        <div className="search-controls">
+          <div className="search-top-row">
+            <input
+              type="search"
+              className="input"
+              maxLength={200}
+              aria-label="Search students"
+              placeholder="Search names, projects, skills, or describe what you're looking for..."
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
+            />
+            <div
+              className="smart-toggle-wrap"
+              title="Smart search understands meaning, not just keywords."
+            >
+              <ToggleSwitch
+                label="Smart search"
+                checked={mode === 'semantic'}
+                onChange={handleSmartSearchToggle}
+              />
+            </div>
+          </div>
+
+          <div className="example-queries">
+            <span className="helper-text">Smart search understands meaning, not just keywords. Try:</span>
+            {EXAMPLE_QUERIES.map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                className="example-chip"
+                onClick={() => applyExampleQuery(ex)}
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="filters-bar" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
           <select
             className="input"
             aria-label="Filter by skill"
@@ -225,9 +288,14 @@ export default function Home() {
         </div>
 
         <div className="filters-meta">
-          <span className="helper-text">
-            {loading ? 'Loading directory...' : `${total} ${total === 1 ? 'student' : 'students'}`}
-          </span>
+          <div className="action-bar">
+            <span className="helper-text">
+              {loading ? 'Loading directory...' : `${total} ${total === 1 ? 'student' : 'students'}`}
+            </span>
+            {!loading && usedFallback && urlQ && (
+              <span className="helper-text">Showing keyword results.</span>
+            )}
+          </div>
           {hasFilters && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
               Clear filters

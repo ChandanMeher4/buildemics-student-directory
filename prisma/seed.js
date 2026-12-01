@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { backfillEmbeddings } from './embed.js';
 
 const prisma = new PrismaClient();
 
@@ -358,6 +359,7 @@ async function seedStudents() {
 async function main() {
   await upsertAdmin();
   await seedStudents();
+  await backfillEmbeddings();
   console.log('Seed complete.');
 }
 

@@ -12,7 +12,8 @@
     "build": "prisma generate && vite build",
     "start": "prisma db push --skip-generate && node server/index.js",
     "seed": "node --env-file=.env prisma/seed.js",
-    "seed:clear": "node --env-file=.env prisma/seed-clear.js"
+    "seed:clear": "node --env-file=.env prisma/seed-clear.js",
+    "embed": "node --env-file=.env prisma/embed.js"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

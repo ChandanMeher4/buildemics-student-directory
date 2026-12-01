@@ -3,6 +3,7 @@ import { z } from 'zod';
 import prisma from '../lib/prisma.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { generateUniqueSlug } from '../lib/slug.js';
+import { refreshProfileEmbedding } from '../lib/embeddings.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -129,7 +130,9 @@ router.put('/', async (req, res, next) => {
         hideEmail,
       },
     });
-    return res.json({ profile });
+    res.json({ profile });
+    refreshProfileEmbedding(profile.id);
+    return undefined;
   } catch (err) {
     return next(err);
   }
@@ -186,7 +189,11 @@ router.post('/publish', async (req, res, next) => {
       where: { userId: req.user.id },
       data,
     });
-    return res.json({ profile });
+    res.json({ profile });
+    if (published) {
+      refreshProfileEmbedding(profile.id);
+    }
+    return undefined;
   } catch (err) {
     return next(err);
   }
