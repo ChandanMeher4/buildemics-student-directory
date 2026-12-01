@@ -213,7 +213,6 @@ export default function Dashboard() {
         <p className="helper-text">Signed in as {user?.email}</p>
       </div>
 
-      {/* 1. Consent card */}
       <section className="card">
         <ToggleSwitch
           label="Show my profile in the Buildemics public directory."
@@ -234,7 +233,6 @@ export default function Dashboard() {
         )}
       </section>
 
-      {/* 2. Profile status */}
       <section className="card">
         <div className="status-bar">
           <div className="action-bar">
@@ -254,7 +252,6 @@ export default function Dashboard() {
         )}
       </section>
 
-      {/* AI resume extraction card */}
       <section className="card">
         <h2>Build my profile with AI</h2>
         <p className="helper-text">
@@ -322,7 +319,6 @@ export default function Dashboard() {
         </form>
       </section>
 
-      {/* 3, 4, 5. Edit form, privacy controls, and Save / Publish actions */}
       <form onSubmit={handleSave} className="stack">
         <section className="card">
           <h2>Profile Details</h2>
