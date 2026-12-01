@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
 import extractRoutes from './routes/extract.js';
+import studentsRoutes from './routes/students.js';
+import adminRoutes from './routes/admin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -39,6 +41,8 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/profile/extract', extractRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/students', studentsRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Keep unknown /api routes returning JSON instead of falling through to the SPA.
 app.use('/api', (_req, res) => {

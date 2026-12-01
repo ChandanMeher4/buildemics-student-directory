@@ -185,14 +185,24 @@ async function extractPdfText(pdfBuffer) {
   }
 }
 
+function getErrorStatus(err) {
+  return Number(err?.status ?? err?.statusCode) || 0;
+}
+
 function isRetryableError(err) {
   if (err?.name === 'AbortError') return true;
-  const status = Number(err?.status ?? err?.statusCode);
+  const status = getErrorStatus(err);
   return status >= 500 && status < 600;
 }
 
+function shouldTryFallback(err) {
+  if (err?.name === 'AbortError') return true;
+  const status = getErrorStatus(err);
+  return status === 404 || status === 429 || (status >= 500 && status < 600);
+}
+
 function mapGeminiError(err, usedInlinePdf) {
-  const status = Number(err?.status ?? err?.statusCode);
+  const status = getErrorStatus(err);
   if (status === 429) {
     return new ExtractionError(429, 'AI is busy, try again in a minute');
   }
@@ -205,32 +215,50 @@ function mapGeminiError(err, usedInlinePdf) {
   return new ExtractionError(502, 'AI extraction is temporarily unavailable. Please try again.');
 }
 
-async function generateWithRetry(ai, model, parts, usedInlinePdf) {
+async function callModelOnce(ai, model, parts) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  try {
+    return await ai.models.generateContent({
+      model,
+      contents: [{ role: 'user', parts }],
+      config: {
+        systemInstruction: SYSTEM_INSTRUCTION,
+        temperature: 0.2,
+        responseMimeType: 'application/json',
+        responseSchema: RESPONSE_SCHEMA,
+        abortSignal: controller.signal,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+      },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function generateWithRetry(ai, primaryModel, fallbackModel, parts, usedInlinePdf) {
+  let lastError;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
     try {
-      return await ai.models.generateContent({
-        model,
-        contents: [{ role: 'user', parts }],
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-          responseSchema: RESPONSE_SCHEMA,
-          abortSignal: controller.signal,
-          httpOptions: { timeout: GEMINI_TIMEOUT_MS },
-        },
-      });
+      return await callModelOnce(ai, primaryModel, parts);
     } catch (err) {
+      lastError = err;
       if (attempt === 0 && isRetryableError(err)) {
         continue;
       }
-      throw mapGeminiError(err, usedInlinePdf);
-    } finally {
-      clearTimeout(timer);
+      break;
     }
   }
+
+  if (fallbackModel && fallbackModel !== primaryModel && shouldTryFallback(lastError)) {
+    try {
+      return await callModelOnce(ai, fallbackModel, parts);
+    } catch (fallbackErr) {
+      throw mapGeminiError(fallbackErr, usedInlinePdf);
+    }
+  }
+
+  throw mapGeminiError(lastError, usedInlinePdf);
 }
 
 export async function extractProfileDraft({ pdfBuffer, projectsText }) {
@@ -265,8 +293,9 @@ export async function extractProfileDraft({ pdfBuffer, projectsText }) {
   }
 
   const ai = new GoogleGenAI({ apiKey });
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const response = await generateWithRetry(ai, model, parts, usedInlinePdf);
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || '';
+  const response = await generateWithRetry(ai, primaryModel, fallbackModel, parts, usedInlinePdf);
 
   let parsed;
   try {
