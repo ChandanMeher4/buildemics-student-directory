@@ -149,6 +149,30 @@ export default function Home() {
         </Link>
       </section>
 
+      <section className="how-it-works" aria-label="How it works">
+        <div className="how-step">
+          <span className="how-step-num" aria-hidden="true">1</span>
+          <div>
+            <strong>Sign in and consent</strong>
+            <p className="helper-text">Opt in before anything appears in the directory.</p>
+          </div>
+        </div>
+        <div className="how-step">
+          <span className="how-step-num" aria-hidden="true">2</span>
+          <div>
+            <strong>Upload resume</strong>
+            <p className="helper-text">Add a PDF resume or paste your project notes.</p>
+          </div>
+        </div>
+        <div className="how-step">
+          <span className="how-step-num" aria-hidden="true">3</span>
+          <div>
+            <strong>AI builds your card</strong>
+            <p className="helper-text">Review, edit details, and publish when ready.</p>
+          </div>
+        </div>
+      </section>
+
       <section aria-label="Search and filter students">
         <div className="filters-bar">
           <input

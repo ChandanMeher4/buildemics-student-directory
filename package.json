@@ -11,11 +11,13 @@
     "dev:client": "vite",
     "build": "prisma generate && vite build",
     "start": "prisma db push --skip-generate && node server/index.js",
-    "seed": "node --env-file=.env prisma/seed.js"
+    "seed": "node --env-file=.env prisma/seed.js",
+    "seed:clear": "node --env-file=.env prisma/seed-clear.js"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
     "@prisma/client": "^6.19.3",
+    "@resvg/resvg-js": "^2.6.2",
     "bcryptjs": "^3.0.2",
     "cookie-parser": "^1.4.7",
     "express": "^4.22.3",

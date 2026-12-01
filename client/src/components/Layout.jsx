@@ -5,13 +5,13 @@ export default function Layout({ children }) {
   const { user, logout } = useAuth();
 
   return (
-    <div>
+    <div className="page-shell">
       <header className="navbar">
         <div className="container navbar-inner">
           <Link to="/" className="brand">
             Buildemics Student Directory
           </Link>
-          <nav className="nav-links">
+          <nav className="nav-links" aria-label="Main navigation">
             <Link to="/">Directory</Link>
             {user ? (
               <>
@@ -32,7 +32,15 @@ export default function Layout({ children }) {
           </nav>
         </div>
       </header>
-      <main className="container">{children}</main>
+      <main className="container page-main">{children}</main>
+      <footer className="site-footer">
+        <div className="container footer-inner">
+          <span>Built for Buildemics</span>
+          <a href="https://buildemics.com" target="_blank" rel="noopener noreferrer">
+            buildemics.com
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

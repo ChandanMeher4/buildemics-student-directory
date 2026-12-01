@@ -18,12 +18,14 @@ export default function StudentProfile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setNotFound(false);
+    setError('');
 
     apiFetch(`/api/students/${encodeURIComponent(slug)}`)
       .then((data) => {
@@ -34,11 +36,15 @@ export default function StudentProfile() {
           data.headline || data.bio?.slice(0, 160) || 'Student profile on Buildemics Student Directory.'
         );
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
-        setNotFound(true);
-        document.title = 'Student Not Found — Buildemics Student Directory';
-        setMetaDescription('This student profile could not be found.');
+        if (err?.status === 404) {
+          setNotFound(true);
+          document.title = 'Student Not Found — Buildemics Student Directory';
+          setMetaDescription('This student profile could not be found.');
+        } else {
+          setError(err?.message || 'Unable to load profile.');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -77,6 +83,19 @@ export default function StudentProfile() {
     return (
       <div className="card">
         <p>Loading profile...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="card">
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+        <Link to="/" className="btn btn-secondary">
+          Back to directory
+        </Link>
       </div>
     );
   }

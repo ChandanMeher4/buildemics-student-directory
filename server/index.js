@@ -8,6 +8,7 @@ import profileRoutes from './routes/profile.js';
 import extractRoutes from './routes/extract.js';
 import studentsRoutes from './routes/students.js';
 import adminRoutes from './routes/admin.js';
+import ogRoutes from './routes/og.js';
 import seoRoutes from './routes/seo.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -50,6 +51,7 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
+app.use('/og', ogRoutes);
 app.use(seoRoutes);
 
 if (isProd) {

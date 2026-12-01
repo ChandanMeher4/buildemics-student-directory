@@ -165,13 +165,14 @@ export function renderStudentPage(template, profile, siteUrl) {
     (profile.bio ? profile.bio.slice(0, 160) : `${profile.name} on ${SITE_NAME}.`);
 
   const jsonLd = buildStudentJsonLd(profile, canonicalUrl);
+  const ogImageUrl = `${siteUrl}/og/${encodeURIComponent(profile.slug)}.png`;
   const headTags = [
     buildMetaTags({
       title,
       description,
       canonicalUrl,
       ogType: 'profile',
-      ogImage: `${siteUrl}/og-default.png`,
+      ogImage: ogImageUrl,
       extraTags: `<link rel="alternate" type="text/markdown" href="${escapeHtml(`${canonicalUrl}.md`)}" />`,
     }),
     `<script type="application/ld+json">${safeJsonLd(jsonLd)}</script>`,

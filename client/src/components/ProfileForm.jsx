@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 export function emptyProfileForm(profile = {}) {
   return {
@@ -23,6 +23,7 @@ function EmptyHint({ show }) {
 }
 
 function ChipEditor({ label, items, onChange, maxItems, maxLength, placeholder, disabled, showEmptyHint }) {
+  const inputId = useId();
   const [draft, setDraft] = useState('');
 
   function addItem() {
@@ -48,11 +49,12 @@ function ChipEditor({ label, items, onChange, maxItems, maxLength, placeholder, 
 
   return (
     <div className={`field${showEmptyHint ? ' field-missing' : ''}`}>
-      <label className="field-label">
+      <label className="field-label" htmlFor={inputId}>
         {label} ({items.length}/{maxItems})
       </label>
       <div className="chip-input-row">
         <input
+          id={inputId}
           type="text"
           className="input"
           value={draft}
@@ -257,7 +259,7 @@ export default function ProfileForm({ value, onChange, disabled = false, highlig
       />
 
       <div className="field">
-        <label className="field-label">Projects ({value.projects.length}/12)</label>
+        <span className="field-label">Projects ({value.projects.length}/12)</span>
         {value.projects.map((proj, idx) => (
           <div key={idx} className="row-card">
             <div className="row-card-header">
@@ -273,8 +275,9 @@ export default function ProfileForm({ value, onChange, disabled = false, highlig
             </div>
             <div className="grid-2">
               <div className="field">
-                <label className="field-label">Title</label>
+                <label className="field-label" htmlFor={`proj-title-${idx}`}>Title</label>
                 <input
+                  id={`proj-title-${idx}`}
                   className="input"
                   type="text"
                   maxLength={120}
@@ -285,8 +288,9 @@ export default function ProfileForm({ value, onChange, disabled = false, highlig
                 />
               </div>
               <div className="field">
-                <label className="field-label">URL (optional)</label>
+                <label className="field-label" htmlFor={`proj-url-${idx}`}>URL (optional)</label>
                 <input
+                  id={`proj-url-${idx}`}
                   className="input"
                   type="url"
                   placeholder="https://..."
@@ -297,8 +301,9 @@ export default function ProfileForm({ value, onChange, disabled = false, highlig
               </div>
             </div>
             <div className="field">
-              <label className="field-label">Description</label>
+              <label className="field-label" htmlFor={`proj-desc-${idx}`}>Description</label>
               <textarea
+                id={`proj-desc-${idx}`}
                 className="textarea"
                 style={{ minHeight: '72px' }}
                 maxLength={600}
@@ -323,7 +328,7 @@ export default function ProfileForm({ value, onChange, disabled = false, highlig
       </div>
 
       <div className="field">
-        <label className="field-label">Links ({value.links.length}/10)</label>
+        <span className="field-label">Links ({value.links.length}/10)</span>
         {value.links.map((link, idx) => (
           <div key={idx} className="row-card">
             <div className="row-card-header">
@@ -339,8 +344,9 @@ export default function ProfileForm({ value, onChange, disabled = false, highlig
             </div>
             <div className="grid-2">
               <div className="field">
-                <label className="field-label">Label</label>
+                <label className="field-label" htmlFor={`link-label-${idx}`}>Label</label>
                 <input
+                  id={`link-label-${idx}`}
                   className="input"
                   type="text"
                   maxLength={40}
@@ -352,8 +358,9 @@ export default function ProfileForm({ value, onChange, disabled = false, highlig
                 />
               </div>
               <div className="field">
-                <label className="field-label">URL</label>
+                <label className="field-label" htmlFor={`link-url-${idx}`}>URL</label>
                 <input
+                  id={`link-url-${idx}`}
                   className="input"
                   type="url"
                   placeholder="https://..."
