@@ -8,6 +8,7 @@ import profileRoutes from './routes/profile.js';
 import extractRoutes from './routes/extract.js';
 import studentsRoutes from './routes/students.js';
 import adminRoutes from './routes/admin.js';
+import seoRoutes from './routes/seo.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -48,6 +49,8 @@ app.use('/api/admin', adminRoutes);
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
+
+app.use(seoRoutes);
 
 if (isProd) {
   const clientDist = path.resolve(__dirname, '../client/dist');
